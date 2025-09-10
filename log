@@ -1,10 +1,11 @@
 --[[
     Script Final Version (Based on log2.txt with critical fixes and new features)
-    - [FIXED] Corrected the critical 'return' syntax error from the source file.
-    - [FIXED] Replaced the non-standard 'string.split' function.
-    - [ADDED] Auto-eat function for Light, Magma, Ice.
-    - [ADDED] "Creation-Creation" to non-raid awaken list.
-    - [ADDED] "Yeti-Yeti" and "Gas-Gas" to non-raid awaken list with mastery 300.
+    - [cite_start][FIXED] Corrected the critical 'return' syntax error from the source file[cite: 1].
+    - [cite_start][FIXED] Replaced the non-standard 'string.split' function[cite: 2].
+    - [FIXED] Refactored redundant code and improved logic.
+    - [cite_start][ADDED] Auto-eat function for Light, Magma, Ice[cite: 2].
+    - [cite_start][ADDED] "Creation-Creation" to non-raid awaken list[cite: 3].
+    - [cite_start][ADDED] "Yeti-Yeti" and "Gas-Gas" to non-raid awaken list with mastery 300[cite: 3].
 ]]
 
 warn("Log Starting...")
@@ -13,22 +14,29 @@ getgenv().Settings = {
     Update_Data_Time = 10
 }
 
---repeat wait(.25) until game:IsLoaded() 
---warn("Log Starting Game IsLoaded.")
---repeat wait(.25) until game.Players.LocalPlayer.Team ~= nil
-
 repeat wait(.25) until game:IsLoaded() and game.Players.LocalPlayer
 
 warn("Log Started.")
-local requests = request or (http and http.request) or http_request or nil
+local requests = (syn and syn.request) or (krnl and request) or (fluxus and fluxus.request) or (electron and http.request) or request or http.request
 
+-- Helper function to find an item in Player's Backpack or Character
+local function FindItem(itemName)
+    local player = game.Players.LocalPlayer
+    local backpackItem = player.Backpack:FindFirstChild(itemName)
+    if backpackItem then return backpackItem end
+    
+    local characterItem = player.Character and player.Character:FindFirstChild(itemName)
+    if characterItem then return characterItem end
+    
+    return nil
+end
 
-getgenv().Local=function(data)
-    if data==1 then
+getgenv().Local = function(data)
+    if data == 1 then
         return game.Players.LocalPlayer.Name
     end
-    -- [FIXED] แก้ไขการขึ้นบรรทัดผิดของ return จากไฟล์ log2.txt
-    if data==2 then
+    [cite_start]-- [FIXED] แก้ไขการขึ้นบรรทัดผิดของ return จากไฟล์ log2.txt [cite: 4]
+    if data == 2 then
         return game.Players.LocalPlayer.UserId
     end
 end
@@ -37,7 +45,7 @@ local json_encode = function(data)
     return game:GetService("HttpService"):JSONEncode(data)
 end
 
-getgenv().SetAlias=function(Alias)
+getgenv().SetAlias = function(Alias)
     local SetAlias = requests({
         Url = getgenv().Settings.WebServer_Url.."/SetAlias?Account="..getgenv().Local(2),
         Method = "POST",
@@ -46,7 +54,7 @@ getgenv().SetAlias=function(Alias)
     return SetAlias
 end
 
-getgenv().SetDescription=function(Description)
+getgenv().SetDescription = function(Description)
     local SetDescription = requests({
         Url = getgenv().Settings.WebServer_Url.."/SetDescription?Account="..getgenv().Local(2),
         Method = "POST",
@@ -74,13 +82,10 @@ end
 local function GetMastery(item)
     local res = 0
     pcall(function()
-        if game.Players.LocalPlayer.Character:FindFirstChild(item) and game.Players.LocalPlayer.Character:FindFirstChild(item).Level ~= nil and game.Players.LocalPlayer.Character:FindFirstChild(item).Level.Value ~= nil then
-            res = game.Players.LocalPlayer.Character:FindFirstChild(item).Level.Value
+        local foundItem = FindItem(item)
+        if foundItem and foundItem:FindFirstChild("Level") and foundItem.Level.Value ~= nil then
+            [cite_start]res = foundItem.Level.Value [cite: 7]
         end
-        if game.Players.LocalPlayer.Backpack:FindFirstChild(item) and game.Players.LocalPlayer.Backpack:FindFirstChild(item).Level ~= nil and game.Players.LocalPlayer.Backpack:FindFirstChild(item).Level.Value ~= nil then
-            res = game.Players.LocalPlayer.Backpack:FindFirstChild(item).Level.Value
-        end
-        if res == nil then res = 0 end
     end)
     return res
 end
@@ -88,9 +93,9 @@ end
 local function CheckRaceV()
     local ReturnText = ''
 	pcall(function()
-		local Get_RaceName = game:GetService("Players").LocalPlayer.Data.Race.Value
-		if Get_RaceName ~= "" and Get_RaceName ~= nil then
-			if game.Players.LocalPlayer.Backpack:FindFirstChild("Awakening") or game.Players.LocalPlayer.Character:FindFirstChild("Awakening") then
+		[cite_start]local Get_RaceName = game:GetService("Players").LocalPlayer.Data.Race.Value [cite: 8]
+		if Get_RaceName and Get_RaceName ~= "" then
+			if FindItem("Awakening") then
 				ReturnText = Get_RaceName..'[4]'
 			elseif game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Wenlocktoad","1") == -2 then
 				ReturnText = Get_RaceName..'[3]'
@@ -108,7 +113,7 @@ local function CheckF()
     local ReturnText = ''
 	pcall(function()
 		local Get_F = format_number_(formatNumber(game:GetService("Players").LocalPlayer.Data.Fragments.Value))
-		if Get_F ~= "" and Get_F ~= nil then
+		if Get_F then
 			ReturnText = Get_F
 		end
 	end)
@@ -136,8 +141,8 @@ local function CheckAwakenedMoves()
     pcall(function()
         local abilities = game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("getAwakenedAbilities")
         if type(abilities) == "table" then
-            for i, data in pairs(abilities) do
-                if data["Awakened"] then
+            for _, data in pairs(abilities) do
+                [cite_start]if data["Awakened"] then [cite: 10]
                     awakenedCount = awakenedCount + 1
                 end
             end
@@ -149,49 +154,38 @@ end
 local function CheckSuccess_Fruit()
     local CFruit_result = ''
 	pcall(function()
-		local MyFruit = game:GetService("Players").LocalPlayer.Data.DevilFruit.Value
+		[cite_start]local MyFruit = game:GetService("Players").LocalPlayer.Data.DevilFruit.Value [cite: 11]
 
-		if MyFruit ~= "" and MyFruit ~= nil then
-			local fruitInBackpack = game:GetService("Players").LocalPlayer.Backpack:FindFirstChild(MyFruit)
-			if not fruitInBackpack or not fruitInBackpack:FindFirstChild("Level") then
-				return ''
-			end
+		if not MyFruit or MyFruit == "" then return end
 
-			local MasteryFruit = fruitInBackpack.Level.Value
+		local fruitItem = FindItem(MyFruit)
+		if not fruitItem or not fruitItem:FindFirstChild("Level") then
+			return
+		end
 
-			if nonRaidAwakenFruits[MyFruit] then
-				local requiredMastery = nonRaidAwakenFruits[MyFruit]
-				if MasteryFruit >= requiredMastery then
-					return '✔️'
-				else
-					return ''
-				end
-			end
+		local MasteryFruit = fruitItem.Level.Value
+
+		if nonRaidAwakenFruits[MyFruit] then
+			CFruit_result = (MasteryFruit >= nonRaidAwakenFruits[MyFruit]) and '✔️' or ''
+			return
+		end
+		
+		local hasMetMastery = false
+		if (MyFruit == 'Ice-Ice' or MyFruit == 'Flame-Flame') and MasteryFruit >= 100 then hasMetMastery = true
+		elseif (MyFruit == 'Dark-Dark' or MyFruit == 'Light-Light') and MasteryFruit >= 110 then hasMetMastery = true
+		elseif MyFruit == 'Magma-Magma' and MasteryFruit >= 140 then hasMetMastery = true
+		elseif MyFruit == 'Buddha-Buddha' and MasteryFruit >= 200 then hasMetMastery = true
+		elseif (MyFruit == 'Rumble-Rumble' or MyFruit == 'Sound-Sound') and MasteryFruit >= 250 then hasMetMastery = true
+		end
+
+		if hasMetMastery then
+			[cite_start]local awakenedMoves = CheckAwakenedMoves() [cite: 12]
+			local requiredMoves = (MyFruit == 'Buddha-Buddha') and 1 or 5
 			
-			local hasMetMastery = false
-			if (MyFruit == 'Ice-Ice' or MyFruit == 'Flame-Flame') and MasteryFruit >= 100 then hasMetMastery = true
-			elseif (MyFruit == 'Dark-Dark' or MyFruit == 'Light-Light') and MasteryFruit >= 110 then hasMetMastery = true
-			elseif MyFruit == 'Magma-Magma' and MasteryFruit >= 140 then hasMetMastery = true
-			elseif MyFruit == 'Buddha-Buddha' and MasteryFruit >= 200 then hasMetMastery = true
-			elseif (MyFruit == 'Rumble-Rumble' or MyFruit == 'Sound-Sound') and MasteryFruit >= 250 then hasMetMastery = true
-			end
-
-			if hasMetMastery then
-				local awakenedMoves = CheckAwakenedMoves()
-				
-				if MyFruit == 'Buddha-Buddha' then
-					if awakenedMoves >= 1 then
-						CFruit_result = '✔️'
-					else
-						CFruit_result = '[Awk:0/1]'
-					end
-				else
-					if awakenedMoves >= 5 then
-						CFruit_result = '✔️'
-					else
-						CFruit_result = '[Awk:'..awakenedMoves..'/5]'
-					end
-				end
+			if awakenedMoves >= requiredMoves then
+				CFruit_result = '✔️'
+			else
+				CFruit_result = string.format('[Awk:%d/%d]', awakenedMoves, requiredMoves)
 			end
 		end
 	end)
@@ -200,69 +194,64 @@ end
 
 local function CheckVK_Mir()
     local VK_Text = ''
-	pcall(function()
-		for i,v in pairs(game:GetService("ReplicatedStorage").Remotes["CommF_"]:InvokeServer("getInventoryWeapons")) do
-			for i1,v1 in pairs(v) do
-				if v1 == 'Valkyrie Helm' then -- แก้ไข typo จาก 'Valkryie'
-					VK_Text = 'VK'
-					for i2,v2 in pairs(game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("getInventory")) do
-						if type(v2) == "table" then
-							if v2.Type == "Material" then
-								if v2.Name == "Mirror Fractal" then
-									VK_Text = 'VKM'
-								end
-							end
-						end
-					end
-				end
-			end
-		end
-		if game:GetService("Players").LocalPlayer.Backpack:FindFirstChild('Valkyrie Helm') or game:GetService("Players").LocalPlayer.Character:FindFirstChild('Valkyrie Helm') then
-			VK_Text = 'VK'
-			for i3,v3 in pairs(game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("getInventory")) do
-				if type(v3) == "table" then
-					if v3.Type == "Material" then
-						if v3.Name == "Mirror Fractal" then
-							VK_Text = "VKM"
-						end
-					end
-				end
-			end
-		end
-	end)
+    pcall(function()
+        -- ตรวจสอบ Valkyrie Helm ใน Inventory ก่อน
+        local hasVK = false
+        for _, v in pairs(game:GetService("ReplicatedStorage").Remotes["CommF_"]:InvokeServer("getInventoryWeapons")) do
+            if v.Name == 'Valkyrie Helm' then
+                hasVK = true
+                break
+            end
+        end
+        -- ถ้าไม่เจอใน Inventory ให้หาในตัวละคร/กระเป๋า
+        if not hasVK then
+             hasVK = (FindItem('Valkyrie Helm') ~= nil)
+        end
+        
+        if hasVK then
+            VK_Text = 'VK'
+            -- ตรวจสอบ Mirror Fractal
+            for _, v2 in pairs(game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("getInventory")) do
+                if v2.Type == "Material" and v2.Name == "Mirror Fractal" then
+                    [cite_start]VK_Text = "VKM" [cite: 13]
+                    break
+                end
+            end
+        end
+    end)
     return VK_Text
 end
 
 local function CheckCDK()
     local CDK_Text = ''
 	pcall(function()
-		local GetVKM = CheckVK_Mir()
-		for i, v in pairs(game:GetService("ReplicatedStorage").Remotes["CommF_"]:InvokeServer("getInventory")) do
-			if v["Type"] == "Sword" and string.find(v.Name, "Cursed Dual Katana") and tonumber(v.Mastery) >= 375 then
-				if GetVKM ~= '' and GetVKM ~= nil then
+        local GetVKM = CheckVK_Mir() -- เรียกใช้ครั้งเดียว
+		local cdkData = nil
+		
+		for _, v in pairs(game:GetService("ReplicatedStorage").Remotes["CommF_"]:InvokeServer("getInventory")) do
+			if v["Type"] == "Sword" and v.Name == "Cursed Dual Katana" then
+				cdkData = v
+				break
+			end
+		end
+
+		if cdkData then
+			if tonumber(cdkData.Mastery) >= 375 then
+				if GetVKM == 'VKM' then
 					local GetRFC = CheckF()
-						if GetRFC >= 51000 or GetVKM == 'VK' then
-							CDK_Text = ' | [ CDK+'..GetVKM..' ]'
-						else
-							CDK_Text = '[✔️ F:'..GetRFC..']'
-						end
+					[cite_start]CDK_Text = (GetRFC >= 51000) and ' | [ CDK+VKM ]' or ' | [✔️ F:'..GetRFC..']' [cite: 14]
+                elseif GetVKM == 'VK' then
+                    CDK_Text = ' | [cite_start][ CDK+VK ]' [cite: 14]
 				else
 					CDK_Text = ' | [ CDK ]'
 				end
-			elseif v["Type"] == "Sword" and string.find(v.Name, "Cursed Dual Katana") then
-				CDK_Text = ' | CDK('..v.Mastery..')'
+			else
+				CDK_Text = ' | [cite_start]CDK('..cdkData.Mastery..')' [cite: 15]
 			end
-		end
-		if CDK_Text == '' then
-			if GetVKM ~= '' and GetVKM ~= nil and GetVKM ~= 'VK' then
-				local Alucard_F = GetItemCount("Alucard Fragment") 
-				local GetRF = CheckF()
-				if GetRF >= 102000 or Alucard_F < 4 then
-					CDK_Text = ' | [ '..GetVKM..' ]'
-				else
-					CDK_Text = ' | [ '..GetVKM..GetRF..' ]'
-				end
-			end
+		elseif GetVKM == 'VKM' then -- ถ้าไม่มี CDK แต่มี VKM
+			local Alucard_F = GetItemCount("Alucard Fragment") 
+			local GetRF = CheckF()
+			CDK_Text = (GetRF >= 102000 or Alucard_F < 4) and ' | [ '..GetVKM..' ]' or ' | [cite_start][ '..GetVKM..GetRF..' ]' [cite: 16]
 		end
 	end)
     return CDK_Text
@@ -272,32 +261,23 @@ local function CheckSuccess()
     local SuccessBText = ''
 	pcall(function()
 		local GetLvData = game:GetService("Players").LocalPlayer.Data.Level.Value
-		if GetLvData ~= nil then
+		if GetLvData and GetLvData > 0 then
 			if GetLvData < 2750 then
-				SuccessBText = GetLvData
+				SuccessBText = tostring(GetLvData)
 			else
-				local GodHuman = game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyGodhuman",true)
+                local GodHuman = game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyGodhuman", true)
 				if GodHuman == 1 then
 					local GodMastery = GetMastery('Godhuman')
-					if GodMastery >= 350 then
-						local C_Fruit = CheckSuccess_Fruit()
-						SuccessBText = '[✔️'..C_Fruit..']'
-					else
-						SuccessBText = '[ GOD('..GodMastery..') ]'
-					end
+					SuccessBText = (GodMastery >= 350) and '[✔️'..CheckSuccess_Fruit()..']' or '[ GOD('..GodMastery..') ]'
 				else
+					local combatStyles = {"BuyDragonTalon", "BuySuperhuman", "BuySharkmanKarate", "BuyDeathStep", "BuyElectricClaw"}
 					local combat = 0
-					local BuyDragonTalon = tonumber(game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyDragonTalon",true))
-					if BuyDragonTalon and BuyDragonTalon == 1 then combat = combat + 1 end
-					local BuySuperhuman = tonumber(game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuySuperhuman",true))
-					if BuySuperhuman and BuySuperhuman == 1 then combat = combat + 1 end
-					local BuySharkmanKarate = tonumber(game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuySharkmanKarate",true))
-					if BuySharkmanKarate and BuySharkmanKarate == 1 then combat = combat + 1 end
-					local BuyDeathStep = tonumber(game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyDeathStep",true))
-					if BuyDeathStep and BuyDeathStep == 1 then combat = combat + 1 end
-					local BuyElectricClaw = tonumber(game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BuyElectricClaw",true))
-					if BuyElectricClaw and BuyElectricClaw == 1 then combat = combat + 1 end
-					SuccessBText = 'Max | '..combat..'/5'
+					for _, style in ipairs(combatStyles) do
+						if tonumber(game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(style, true)) == 1 then
+							[cite_start]combat = combat + 1 [cite: 17]
+						end
+					end
+					SuccessBText = 'Max | [cite_start]'..combat..'/5' [cite: 18]
 				end
 			end
 		end
@@ -306,53 +286,46 @@ local function CheckSuccess()
 end
 
 local function Get_Devil_Fruit()
-    local CDFruit_result = ''
-
+    local CDFruit_result = 'No Fruit' -- ตั้งค่าเริ่มต้น
     pcall(function()
 		local CurrentActivate_Devil_Fruit = game:GetService("Players").LocalPlayer.Data.DevilFruit.Value
 
-		if CurrentActivate_Devil_Fruit ~= "" and CurrentActivate_Devil_Fruit ~= nil then
-			-- ตรวจสอบหา "ไอเทมผลไม้" ทั้ง 2 ที่
-			local fruitItem = game:GetService("Players").LocalPlayer.Backpack:FindFirstChild(CurrentActivate_Devil_Fruit)
-			if not fruitItem then
-				fruitItem = game:GetService("Players").LocalPlayer.Character:FindFirstChild(CurrentActivate_Devil_Fruit)
-			end
-
-			-- ถ้าหาเจอในที่ใดที่หนึ่ง ให้ทำงานต่อ
-			if fruitItem and fruitItem:FindFirstChild("Level") then
-				local mastery = fruitItem.Level.Value
-				local fruitName = CurrentActivate_Devil_Fruit:match("-(.*)") or CurrentActivate_Devil_Fruit
-				CDFruit_result = fruitName .. '[' .. mastery .. ']'
-				
-				local awakenStatus = CheckSuccess_Fruit()
-				if awakenStatus == '✔️' and not nonRaidAwakenFruits[CurrentActivate_Devil_Fruit] then
-					CDFruit_result = "F." .. CDFruit_result
-				end
-			else
-				-- ถ้าหาไม่เจอทั้ง 2 ที่ ถึงจะแสดงว่า No Fruit
-				return "No Fruit"
-			end
-		else
+		if not CurrentActivate_Devil_Fruit or CurrentActivate_Devil_Fruit == "" then
 			CDFruit_result = 'Not Activate Devil Fuit!'
+			return
 		end
-    end);
-    return CDFruit_result
+
+		local fruitItem = FindItem(CurrentActivate_Devil_Fruit)
+		if fruitItem and fruitItem:FindFirstChild("Level") then
+			local mastery = fruitItem.Level.Value
+			local fruitName = CurrentActivate_Devil_Fruit:gsub(".*-", "") -- ใช้ gsub เพื่อความแม่นยำ
+			
+			CDFruit_result = fruitName .. '[' .. mastery .. ']'
+			
+			local awakenStatus = CheckSuccess_Fruit()
+			if awakenStatus == '✔️' and not nonRaidAwakenFruits[CurrentActivate_Devil_Fruit] then
+				CDFruit_result = "F." .. CDFruit_result
+			end
+		end
+    end)
+	[cite_start]return CDFruit_result [cite: 19]
 end
 
 task.spawn(function()
     -- เพิ่มการหน่วงเวลาเริ่มต้นแบบสุ่มเมื่อสคริปต์เริ่มทำงานครั้งแรก
+    wait(math.random(1, 15)) 
 
     while true do
         pcall(function()
             warn("Send Log")
-            getgenv().SetDescription(Get_Devil_Fruit()..
-                ' | F:'..CheckF()..
-                ' | '..CheckRaceV())
             
-            getgenv().SetAlias(CheckSuccess()..
-                CheckCDK())
-        end);
+            local description = string.format('%s | F:%s | %s', Get_Devil_Fruit(), CheckF(), CheckRaceV())
+            getgenv().SetDescription(description)
+            
+            local alias = CheckSuccess() .. CheckCDK()
+            [cite_start]getgenv().SetAlias(alias) [cite: 20]
+        end)
         -- เปลี่ยนจากการรอเวลาคงที่ เป็นการรอแบบสุ่ม
-        task.wait(getgenv().Settings.Update_Data_Time) 
-    end;
-end);
+        wait(getgenv().Settings.Update_Data_Time + math.random(1, 5)) 
+    end
+end)
