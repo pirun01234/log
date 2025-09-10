@@ -341,7 +341,6 @@ end
 
 task.spawn(function()
     -- เพิ่มการหน่วงเวลาเริ่มต้นแบบสุ่มเมื่อสคริปต์เริ่มทำงานครั้งแรก
-    wait(math.random(1, 15)) 
 
     while true do
         pcall(function()
@@ -354,6 +353,6 @@ task.spawn(function()
                 CheckCDK())
         end);
         -- เปลี่ยนจากการรอเวลาคงที่ เป็นการรอแบบสุ่ม
-        wait(getgenv().Settings.Update_Data_Time + math.random(1, 5)) 
+        task.wait(getgenv().Settings.Update_Data_Time) 
     end;
 end);
